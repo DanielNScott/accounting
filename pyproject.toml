@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "accounting"
+version = "0.1.0"
+description = "Payroll and accounting CLI for a single-employee S-corp"
+requires-python = ">=3.10"
+
+[project.scripts]
+accounting = "accounting.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/accounting"]
+
+[dependency-groups]
+dev = ["pytest"]
