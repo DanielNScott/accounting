@@ -1,18 +1,18 @@
-# accounting
+# Accounting
 
 Payroll and accounting CLI for a single-employee S-corp.
 
 ## Motivation
 
-A single-employee S-corp needs monthly payroll processing: computing withholdings, employer taxes, 401k contributions, and owner distributions from each revenue receipt. Each month also requires a specific sequence of transfers and tax deposits to different accounts.
+Any single-employee S-corp needs monthly payroll processing. Payroll items include computing withholdings, employer taxes, 401k contributions, and owner distributions from each revenue receipt. Each month also requires a specific sequence of transfers and tax deposits to different accounts.
 
-This tool automates the calculations and generates a trackable checklist of action items, eliminating manual spreadsheet work and reducing the chance of missed steps.
+This tool automates necessary calculations and generates a checklist of action items (per payroll, and preserved over time).
 
 ## How It Works
 
-Each month, the owner receives gross revenue and runs `accounting receive <amount>`. The tool looks up the year's tax parameters (brackets, salary, 401k cap, SS wage base) and any prior months' YTD figures from a local SQLite database. It then computes the full payroll: employee withholdings (SS, Medicare, FIT, 401k), employer costs (SS, Medicare, FUTA, 401k match), net pay, EFTPS deposit, and owner distribution.
+Each month, the owner receives gross revenue and runs `accounting receive <amount>`. The year's tax parameters (brackets, salary, 401k cap, SS wage base) and any prior months' YTD figures are retrieved from an SQLite database. Payroll is computed, including employee withholdings (SS, Medicare, FIT, 401k), employer costs (SS, Medicare, FUTA, 401k match), net pay, EFTPS deposit, and any owner distributions.
 
-From the payroll result, it builds a list of action items -- transfers to employee accounts, 401k contributions, and EFTPS tax deposits -- and stores everything in the database. The owner works through the checklist, marking each item complete. YTD accumulators automatically handle annual caps on Social Security wages, FUTA wages, and 401k contributions.
+Payroll results are used to build a list of action items, generated as a checklist. These can be marked complete as needed, with status saved to the database. YTD accumulators automatically handle annual caps on Social Security wages, FUTA wages, and 401k contributions.
 
 ## Project Structure
 
