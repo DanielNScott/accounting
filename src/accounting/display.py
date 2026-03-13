@@ -49,10 +49,18 @@ def show_payroll_breakdown(year: int, month: int, gross_revenue: float, payroll:
     print()
 
 
-def show_action_checklist(actions: list[dict]) -> None:
-    """Print action checklist. Merges net pay and distribution into one display line."""
+def show_action_checklist(actions: list[dict], month_seq: int = 0, payroll: dict = None) -> None:
+    """Print action checklist. Merges net pay and distribution into one display line.
+
+    month_seq: if > 0, action numbers display as month_seq.N (e.g. 1.1, 1.2).
+               if 0, display as plain integers (1, 2, 3).
+    payroll: if provided, used to show EFTPS subcategory breakdown.
+    """
     print(f"  Action Checklist")
     print(f"  {'-' * 50}")
+
+    def _label(n):
+        return f"{month_seq}.{n}" if month_seq else str(n)
 
     # Separate net pay, distribution, and middle items
     net_pay_action = None
@@ -72,14 +80,24 @@ def show_action_checklist(actions: list[dict]) -> None:
         both_done = net_pay_action.get('completed') and dist_action.get('completed')
         check = "x" if both_done else " "
         total = round(net_pay_action['amount'] + dist_action['amount'], 2)
-        print(f"  [{check}]   1. Transfer net pay + distribution to employee account")
+        lbl = _label(1)
+        print(f"  [{check}] {lbl:>5}. Transfer net pay + distribution to employee account")
         print(f"         {_fmt(net_pay_action['amount'])} + {_fmt(dist_action['amount'])} = {_fmt(total)}")
 
     # 2-N. Remaining items
     for i, action in enumerate(middle, 2):
         check = "x" if action.get('completed') else " "
-        print(f"  [{check}] {i:>3}. {action['description']}")
-        print(f"         {_fmt(action['amount'])}")
+        lbl = _label(i)
+        print(f"  [{check}] {lbl:>5}. {action['description']}")
+
+        # Show EFTPS subcategory breakdown if payroll data available
+        if 'eftps' in action['description'].lower() and payroll:
+            ss = round(payroll['employee_ss'] + payroll['employer_ss'], 2)
+            med = round(payroll['employee_medicare'] + payroll['employer_medicare'], 2)
+            fit = payroll['employee_fit']
+            print(f"         {_fmt(ss)} + {_fmt(med)} + {_fmt(fit)} = {_fmt(action['amount'])}")
+        else:
+            print(f"         {_fmt(action['amount'])}")
     print()
 
 

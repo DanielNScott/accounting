@@ -119,7 +119,7 @@ def build_action_items(payroll: dict) -> list[dict]:
             'destination': 'Employee Account',
         },
         {
-            'description': 'Deposit FICA + FIT to EFTPS',
+            'description': 'Deposit SS + Medicare + FIT to EFTPS',
             'amount': payroll['total_tax_deposit'],
             'destination': 'EFTPS',
         },

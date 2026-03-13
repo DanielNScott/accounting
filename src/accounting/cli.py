@@ -73,7 +73,7 @@ def cmd_receive(args: argparse.Namespace) -> None:
     # Display results
     display.show_payroll_breakdown(year, month, args.amount, payroll)
     status = db.get_month_status(DB_PATH, year, month)
-    display.show_action_checklist(status['actions'])
+    display.show_action_checklist(status['actions'], payroll=status['payroll'])
 
 
 def cmd_status(args: argparse.Namespace) -> None:
@@ -88,7 +88,7 @@ def cmd_status(args: argparse.Namespace) -> None:
         display.show_payroll_breakdown(
             year, month, status['revenue']['gross_revenue'], status['payroll']
         )
-        display.show_action_checklist(status['actions'])
+        display.show_action_checklist(status['actions'], payroll=status['payroll'])
         return
 
     # Show all months with incomplete actions
@@ -97,20 +97,38 @@ def cmd_status(args: argparse.Namespace) -> None:
         print("\n  No incomplete actions.\n")
         return
 
-    for year, month in pending_months:
+    for seq, (year, month) in enumerate(pending_months, 1):
         status = db.get_month_status(DB_PATH, year, month)
         display.show_payroll_breakdown(
             year, month, status['revenue']['gross_revenue'], status['payroll']
         )
-        display.show_action_checklist(status['actions'])
+        display.show_action_checklist(status['actions'], month_seq=seq, payroll=status['payroll'])
 
 
 def cmd_complete(args: argparse.Namespace) -> None:
     db.ensure_initialized(DB_PATH)
 
-    # Resolve 1-based position to database action ID
+    # Parse action_id: either "N" (plain int) or "M.N" (month_seq.action)
+    action_str = args.action_id
+    if '.' in action_str:
+        parts = action_str.split('.')
+        month_seq = int(parts[0])
+        pos = int(parts[1])
+    else:
+        month_seq = None
+        pos = int(action_str)
+
+    # Resolve which month to operate on
     if args.month:
         year, month = _parse_month(args.month)
+        status = db.get_month_status(DB_PATH, year, month)
+    elif month_seq is not None:
+        # Look up by sequence number in pending months
+        pending = db.get_months_with_incomplete_actions(DB_PATH)
+        if month_seq < 1 or month_seq > len(pending):
+            display.show_error(f"Month index {month_seq} out of range (1-{len(pending)}).")
+            return
+        year, month = pending[month_seq - 1]
         status = db.get_month_status(DB_PATH, year, month)
     else:
         status = db.get_latest_month(DB_PATH)
@@ -135,22 +153,24 @@ def cmd_complete(args: argparse.Namespace) -> None:
             middle_ids.append(a['id'])
 
     num_display_items = 1 + len(middle_ids)
-    pos = args.action_id
     if pos < 1 or pos > num_display_items:
         display.show_error(f"Action {pos} out of range (1-{num_display_items}).")
         return
+
+    # Format label for output
+    label = f"{month_seq}.{pos}" if month_seq else str(pos)
 
     # Complete the DB action(s)
     if pos == 1:
         for aid in [net_pay_id, dist_id]:
             if aid is not None:
                 db.complete_action(DB_PATH, aid)
-        print(f"\n  Action 1 marked complete: Transfer net pay + distribution to employee account\n")
+        print(f"\n  Action {label} marked complete: Transfer net pay + distribution to employee account\n")
     else:
         real_id = middle_ids[pos - 2]
         action = db.complete_action(DB_PATH, real_id)
         if action['completed']:
-            print(f"\n  Action {pos} marked complete: {action['description']}\n")
+            print(f"\n  Action {label} marked complete: {action['description']}\n")
 
 
 def cmd_undo(args: argparse.Namespace) -> None:
@@ -225,7 +245,7 @@ def main() -> None:
 
     # complete
     p_complete = subparsers.add_parser('complete', help='Mark an action as completed')
-    p_complete.add_argument('action_id', type=int, help='Action number (1-based position)')
+    p_complete.add_argument('action_id', type=str, help='Action number: N or M.N (month.action)')
     p_complete.add_argument('--month', type=str, default=None, help='Month (YYYY-MM), defaults to latest')
 
     # undo
